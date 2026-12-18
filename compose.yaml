@@ -1,0 +1,65 @@
+name: contour-course
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: contour
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/configure.py}
+      DB_PASSWORD_AUTH: ${DB_PASSWORD_AUTH:?Missing AUTH password}
+      DB_PASSWORD_MANAGER: ${DB_PASSWORD_MANAGER:?Missing MANAGER password}
+      DB_PASSWORD_ACCOUNTANT: ${DB_PASSWORD_ACCOUNTANT:?Missing ACCOUNTANT password}
+      DB_PASSWORD_GUIDE: ${DB_PASSWORD_GUIDE:?Missing GUIDE password}
+      DB_PASSWORD_ADMIN: ${DB_PASSWORD_ADMIN:?Missing ADMIN password}
+      DB_PASSWORD_SYSTEM: ${DB_PASSWORD_SYSTEM:?Missing SYSTEM password}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql:/project/sql:ro
+      - ./docker/10-init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d contour && psql -X -U postgres -d contour -Atc \"SELECT to_regclass('contour_security.sessions') IS NOT NULL\" | grep -qx t"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+  web:
+    build: .
+    image: contour-course-web:local
+    environment:
+      DB_NAME: ${DB_NAME:?Run scripts/configure.py}
+      DB_HOST: db
+      DB_PORT: "5432"
+      SECRET_KEY: ${SECRET_KEY:?Run scripts/configure.py}
+      DB_PASSWORD_AUTH: ${DB_PASSWORD_AUTH:?Missing AUTH password}
+      DB_PASSWORD_MANAGER: ${DB_PASSWORD_MANAGER:?Missing MANAGER password}
+      DB_PASSWORD_ACCOUNTANT: ${DB_PASSWORD_ACCOUNTANT:?Missing ACCOUNTANT password}
+      DB_PASSWORD_GUIDE: ${DB_PASSWORD_GUIDE:?Missing GUIDE password}
+      DB_PASSWORD_ADMIN: ${DB_PASSWORD_ADMIN:?Missing ADMIN password}
+      COOKIE_SECURE: "0"
+      SESSION_STORE: /var/lib/contour/sessions.sqlite3
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - web_sessions:/var/lib/contour
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  worker:
+    image: contour-course-web:local
+    build: .
+    profiles: [automation]
+    environment:
+      DB_NAME: ${DB_NAME:?Run scripts/configure.py}
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_PASSWORD_SYSTEM: ${DB_PASSWORD_SYSTEM:?Missing SYSTEM password}
+      WORKER_INTERVAL: ${WORKER_INTERVAL:-60}
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  web_sessions:
+  pgdata:

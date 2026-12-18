@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ title|default('ConTour') }}{% endblock %} · ConTour</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+</head>
+<body class="{% if not g.user %}public{% endif %}">
+{% if g.user %}
+<aside class="sidebar">
+  <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">C<span>✧</span></span><span>ConTour<small>ТУРИСТИЧЕСКОЕ АГЕНТСТВО</small></span></a>
+  <div class="workspace-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+  <div class="role-pill"><span class="role-dot"></span>{{ role_labels[g.user.role] }}</div>
+  <nav aria-label="Разделы">
+    {% for label,endpoint,args in nav %}
+    {% set active = request.endpoint == endpoint and (not args.get('key') or request.view_args.get('key') == args.get('key')) %}
+    <a class="nav-link {% if active %}active{% endif %}" href="{{ url_for(endpoint,**args) }}"><span class="nav-icon">{% if loop.first %}▦{% elif endpoint=='reports' %}▥{% elif endpoint=='audit' %}☷{% elif endpoint=='tour_list' %}◇{% elif endpoint=='booking_list' %}▤{% elif endpoint=='refunds' %}↶{% elif endpoint=='overdue' %}◷{% else %}◫{% endif %}</span>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="sidebar-bottom"><div class="system-state"><span class="status-light"></span> Локальная система</div><small>PostgreSQL · серверный аудит</small><div class="user-chip"><span class="avatar">{{ g.user.username[0]|upper }}</span><div><strong>{{ g.user.username }}</strong><small>{{ role_labels[g.user.role] }}</small></div></div><form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="_csrf" value="{{ csrf() }}"><button class="logout" type="submit">Выйти из системы ↗</button></form></div>
+</aside>
+<div class="main"><header class="topbar"><div><span class="top-brand">ConTour</span><span class="top-divider">/</span>{{ role_labels[g.user.role] }}</div><span class="top-time">{{ now.strftime('%d.%m.%Y') }} · МСК</span></header><main class="content">
+{% else %}<main class="public-main">{% endif %}
+{% for category,message in get_flashed_messages(with_categories=true) %}<div class="flash {{ category }}" role="status">{{ message }}</div>{% endfor %}
+{% block content %}{% endblock %}
+{% if g.user %}<footer>ConTour <span>·</span> Система управления данными туристического агентства</footer></main></div>{% else %}</main>{% endif %}
+</body></html>

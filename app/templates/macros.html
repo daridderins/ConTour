@@ -1,0 +1,38 @@
+{% macro buttons(items) %}
+{% for b in items %}<a class="button {% if b.tone == 'danger' %}danger{% elif loop.first %}primary{% else %}secondary{% endif %}" href="{{ b.url }}">{{ b.label }}</a>{% endfor %}
+{% endmacro %}
+{% macro field(f,filter=false) %}
+<label class="field {% if f.kind=='textarea' %}wide{% endif %}">
+<span>{{ f.label }}{% if f.required and not filter %}<span class="required"> *</span>{% endif %}</span>
+{% if f.kind in ['select','enum'] %}
+<select name="{{ f.name }}" {% if f.required %}required{% endif %}>
+<option value="">{% if filter %}Все{% elif f.required %}Выберите…{% else %}Не указано{% endif %}</option>
+{% for val,label in f.options %}<option value="{{ val }}" {% if val|string==f.value|string %}selected{% endif %}>{{ label }}</option>{% endfor %}
+</select>
+{% elif f.kind=='textarea' %}<textarea name="{{ f.name }}" rows="4" maxlength="{{ f.maxlen }}" {% if f.required %}required{% endif %}>{{ f.value }}</textarea>
+{% else %}
+<input name="{{ f.name }}" type="{% if f.kind in ['int','money'] %}number{% elif f.kind=='datetime' %}datetime-local{% else %}{{ f.kind }}{% endif %}" value="{% if f.kind!='password' %}{{ f.value }}{% endif %}" {% if f.required %}required{% endif %} {% if f.kind=='int' %}min="1" max="2147483647" step="1"{% elif f.kind=='money' %}min="0.01" max="9999999999.99" step="0.01"{% elif f.kind in ['text','tel','email','password'] %}maxlength="{{ f.maxlen }}"{% endif %} {% if f.kind=='password' %}autocomplete="new-password" minlength="8"{% endif %}>
+{% if f.kind=='password' %}<small>Не менее 8 символов{% if not f.required %}; оставьте пустым, чтобы сохранить текущий пароль{% endif %}.</small>{% endif %}
+{% endif %}
+</label>
+{% endmacro %}
+{% macro table(t,labels) %}
+<section class="panel">
+  {% if t.title or t.buttons %}<div class="panel-head"><h2>{{ t.title|default('Записи',true) }}</h2><div class="actions">{{ buttons(t.buttons|default([])) }}</div></div>{% endif %}
+  {% if t.note %}<p class="panel-note">{{ t.note }}</p>{% endif %}
+  {% if t.rows and t.record and t.rows|length == 1 %}
+    <dl class="record-grid">{% for c in t.columns %}{% set v=t.rows[0].get(c) %}<div class="record-field"><dt>{{ labels.get(c,c) }}</dt><dd>{% if c in ['status','is_active','has_route','has_guide'] %}<span class="tag {% if v in ['PAID','OPEN','COMPLETED','PROCESSED'] or v is sameas true %}good{% elif (v|string).startswith('CANCELLED') or v is sameas false %}bad{% else %}neutral{% endif %}">{{ v|display(c) }}</span>{% else %}{{ v|display(c) }}{% endif %}</dd></div>{% endfor %}</dl>
+  {% elif t.rows %}
+    <div class="table-scroll"><table><thead><tr>{% for c in t.columns %}<th>{{ labels.get(c,c) }}</th>{% endfor %}{% if t.actions %}<th>Действия</th>{% endif %}</tr></thead><tbody>
+    {% for row in t.rows %}{% set i=loop.index0 %}<tr>{% for c in t.columns %}{% set v=row.get(c) %}
+      <td {% if c in ['description','detail','reason','event_summary'] %}class="wrap-cell"{% endif %}>
+      {% if c in ['old_data','new_data'] and v %}<details><summary>Показать данные</summary><pre>{{ v|display(c) }}</pre></details>
+      {% elif c in ['status','old_status','new_status','is_active','has_route','has_guide','conflict'] and v is not none %}<span class="tag {% if v in ['PAID','OPEN','COMPLETED','PROCESSED'] or v is sameas true and c!='conflict' %}good{% elif (v|string).startswith('CANCELLED') %}bad{% else %}neutral{% endif %}">{{ v|display(c) }}</span>
+      {% else %}{{ v|display(c) }}{% endif %}
+      </td>{% endfor %}
+      {% if t.actions %}<td class="row-actions">{% for a in t.actions.get(i,[]) %}<a class="mini-link {% if a.tone=='danger' %}red{% endif %}" href="{{ a.url }}">{{ a.label }}</a>{% else %}<span class="muted">—</span>{% endfor %}</td>{% endif %}</tr>{% endfor %}
+    </tbody></table></div>
+    <div class="table-foot">Записей: {{ t.rows|length }}</div>
+  {% else %}<div class="empty"><span>◇</span><strong>Нет записей</strong><p>Попробуйте изменить условия поиска или добавьте данные, если это разрешено вашей роли.</p></div>{% endif %}
+</section>
+{% endmacro %}

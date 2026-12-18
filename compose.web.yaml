@@ -1,0 +1,42 @@
+# Existing PostgreSQL is NOT recreated. Connect contour-db to contour-web-net first.
+services:
+  web:
+    build: .
+    image: contour-pr10:local
+    environment:
+      DB_NAME: ${DB_NAME:?Run setup.ps1 first}
+      DB_HOST: contour-db
+      DB_PORT: "5432"
+      SECRET_KEY: ${SECRET_KEY:?Run setup.ps1 first}
+      DB_PASSWORD_AUTH: ${DB_PASSWORD_AUTH:?Missing AUTH password}
+      DB_PASSWORD_MANAGER: ${DB_PASSWORD_MANAGER:?Missing MANAGER password}
+      DB_PASSWORD_ACCOUNTANT: ${DB_PASSWORD_ACCOUNTANT:?Missing ACCOUNTANT password}
+      DB_PASSWORD_GUIDE: ${DB_PASSWORD_GUIDE:?Missing GUIDE password}
+      DB_PASSWORD_ADMIN: ${DB_PASSWORD_ADMIN:?Missing ADMIN password}
+      COOKIE_SECURE: "0"
+      SESSION_STORE: /var/lib/contour/sessions.sqlite3
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - web_sessions:/var/lib/contour
+    networks: [contour_network]
+    restart: unless-stopped
+  worker:
+    image: contour-pr10:local
+    pull_policy: never
+    profiles: [automation]
+    environment:
+      DB_NAME: ${DB_NAME:?Run setup.ps1 first}
+      DB_HOST: contour-db
+      DB_PORT: "5432"
+      DB_PASSWORD_SYSTEM: ${DB_PASSWORD_SYSTEM:?Missing SYSTEM password}
+      WORKER_INTERVAL: ${WORKER_INTERVAL:-60}
+    command: ["python", "-m", "app.worker"]
+    networks: [contour_network]
+    restart: unless-stopped
+networks:
+  contour_network:
+    external: true
+    name: contour-web-net
+volumes:
+  web_sessions:

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% from 'macros.html' import field %}
+{% block content %}
+<a class="back-link" href="{{ back }}">← Вернуться</a>
+<div class="eyebrow">Операция с данными</div><div class="page-heading"><div><h1>{{ title }}</h1><p>{{ subtitle }}</p></div></div>
+<section class="panel form-panel"><form method="post" autocomplete="off">
+<input type="hidden" name="_csrf" value="{{ csrf() }}"><input type="hidden" name="_back" value="{{ request.full_path.rstrip('?') }}">
+{% if fields %}<div class="form-grid">{% for f in fields %}{{ field(f) }}{% endfor %}</div>{% endif %}
+{% if confirm %}<label class="confirm-box"><input type="checkbox" required name="confirm" value="yes"><span>{{ confirm }}</span></label>{% endif %}
+<div class="form-footer"><a href="{{ back }}" class="button secondary">Отмена</a><button type="submit" class="button {% if danger %}danger-solid{% else %}primary{% endif %}">{{ submit }}</button></div>
+</form></section>
+<p class="helper">Изменения вступят в силу только после успешной транзакции PostgreSQL. При нарушении правил операция будет отклонена.</p>
+{% endblock %}

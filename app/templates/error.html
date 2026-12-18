@@ -1,0 +1,2 @@
+{% extends 'base.html' %}
+{% block content %}<div class="error-page"><span class="error-symbol">!</span><h1>{{ title }}</h1><p>{{ message }}</p><a class="button primary" href="{{ url_for('dashboard' if g.user else 'login') }}">{% if g.user %}На рабочий стол{% else %}К форме входа{% endif %}</a></div>{% endblock %}

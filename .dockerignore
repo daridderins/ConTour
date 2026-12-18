@@ -1,0 +1,16 @@
+.env
+.env.*
+.runtime
+.venv
+.git
+sql
+docs
+tests
+*.zip
+*.dump
+*.backup
+**/__pycache__
+diagrams
+scripts
+docker
+*.ps1

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% from 'macros.html' import buttons,field,table %}
+{% block content %}
+<div class="eyebrow">{{ eyebrow }}</div>
+<div class="page-heading"><div><h1>{{ title }}</h1><p>{{ subtitle }}</p></div></div>
+{% if page_buttons %}<div class="actions page-actions">{{ buttons(page_buttons) }}</div>{% endif %}
+{% if summary %}<div class="metrics">{% for m in summary %}<a class="metric" href="{{ m.url }}"><span>{{ m.label }}</span><strong>{{ m.value }}</strong><small>Перейти к разделу ↗</small></a>{% endfor %}</div>{% endif %}
+{% if filters %}<form class="filter-panel" method="get"><div class="filter-title">Поиск и фильтрация</div><div class="filter-grid">{% for f in filters %}{{ field(f,true) }}{% endfor %}<div class="filter-buttons"><button type="submit" class="button primary">Применить</button><a href="{{ request.path }}" class="button secondary">Сбросить</a></div></div></form>{% endif %}
+{% for t in tables %}{{ table(t,labels) }}{% endfor %}
+{% endblock %}

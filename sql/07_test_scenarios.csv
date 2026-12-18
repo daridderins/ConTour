@@ -1,0 +1,121 @@
+﻿№;Роль;Сценарий;Ожидаемый результат;SQL;Постусловие;Ожидаемый фрагмент сообщения
+1;auth;Авторизация: точный поиск аккаунта;OK;SELECT count(*)=1 AND bool_and(is_active AND role_code='MANAGER' AND password_hash IS NOT NULL) FROM get_auth_credentials('manager1');;
+2;auth;Авторизация: неизвестный логин;OK;SELECT count(*)=0 FROM get_auth_credentials('ct9_unknown_username');;
+3;auth;Авторизация: признак блокировки;OK;SELECT count(*)=1 AND bool_and(NOT is_active) FROM get_auth_credentials('accountant5');;
+4;auth;Авторизация: выпуск токена;OK;SELECT length(issue_session(c.account_id,c.password_hash))=64 FROM get_auth_credentials('manager1') c;;
+5;auth;Авторизация: блокировка исключает выдачу токена;42501;SELECT issue_session(c.account_id,c.password_hash) FROM get_auth_credentials('accountant5') c;;Аккаунт недоступен
+6;auth;Авторизация: устаревший хэш не выдаёт токен;42501;SELECT issue_session(1,'old_hash');;Аккаунт недоступен
+7;auth;Авторизация: прямое чтение хэшей;42501;SELECT password_hash FROM accounts;;
+8;auth;Авторизация: чтение платежей;42501;SELECT * FROM payments;;
+9;auth;Авторизация: регистрация платежа;42501;CALL register_payment(10,85000,NULL);;
+10;manager;Менеджер: чтение клиента;OK;SELECT count(*)=1 FROM clients WHERE client_id=-9001;;
+11;manager;Менеджер: каталог и свободные места;OK;SELECT free_seats=9 FROM api_tour_catalog() WHERE tour_id=-9001;;
+12;manager;Менеджер: подбор тура;OK;SELECT count(*)=1 FROM find_matching_tours(-9001) WHERE tour_id=-9001;;
+13;manager;Менеджер: статус заявки;OK;SELECT api_application_status(-9001)='NEW';;
+14;manager;Менеджер: список активных менеджеров;OK;SELECT count(*)=3 FROM get_manager_directory();;
+15;manager;Менеджер: программа тура;OK;SELECT count(*)=7 FROM get_tour_program(5);;
+16;manager;Менеджер: добавление клиента;OK;INSERT INTO clients(last_name,first_name,phone) VALUES('CT9_Новый','Тест','+70000000001');SELECT count(*)=1 FROM clients WHERE last_name='CT9_Новый';
+17;manager;Менеджер: редактирование клиента;OK;UPDATE clients SET email='ct9@example.invalid' WHERE client_id=-9001;SELECT email='ct9@example.invalid' FROM clients WHERE client_id=-9001;
+18;manager;Менеджер: создание заявки;OK;INSERT INTO applications(client_id,manager_id,preferred_country,desired_start_date,desired_end_date,tourists_count,max_budget) VALUES(-9001,1,'CT9_NEW',current_date+90,current_date+100,1,100000);SELECT count(*)=1 FROM applications WHERE client_id=-9001 AND preferred_country='CT9_NEW';
+19;manager;Менеджер: закрытие заявки через процедуру;OK;CALL close_application(-9002);SELECT closed_at IS NOT NULL FROM applications WHERE application_id=-9002;
+20;manager;Менеджер: прямое закрытие заявки;42501;UPDATE applications SET closed_at=clock_timestamp() WHERE application_id=-9001;;
+21;manager;Менеджер: удаление клиента;42501;DELETE FROM clients WHERE client_id=-9001;;
+22;manager;Менеджер: прямое создание брони;42501;INSERT INTO bookings(application_id,tour_id,tourists_count) VALUES(-9001,-9001,2);;
+23;manager;Менеджер: оформление брони через процедуру;OK;CALL create_booking(-9001,-9001,2,NULL);SELECT count(*)=1 AND bool_and(status='WAITING_PREPAYMENT' AND agreed_unit_price=100000 AND tourists_count=2) FROM bookings WHERE application_id=-9001;
+24;manager;Менеджер: прямой перевод брони в PAID;42501;UPDATE bookings SET status='PAID' WHERE application_id=-9001;;
+25;manager;Менеджер: чужая финансовая процедура;42501;CALL register_payment(@BID@,100000,NULL);;
+26;manager;Менеджер: изменение тура;42501;UPDATE tours SET capacity=20 WHERE tour_id=-9001;;
+27;manager;Менеджер: полный аудит;42501;SELECT * FROM get_audit_log('2026-01-01 00:00+03','2027-01-01 00:00+03');;
+28;manager;Менеджер: прямой вызов внутренней функции;42501;SELECT get_available_seats(-9001);;
+29;manager;Менеджер: добавление двух туристов;OK;INSERT INTO tourists(booking_id,last_name,first_name,birth_date,passport_country,passport_number,passport_issue_date) VALUES(@BID@,'CT9_Турист','Первый','1990-01-01','CT9','CT9-A','2015-01-01'),(@BID@,'CT9_Турист','Второй','1992-01-01','CT9','CT9-B','2016-01-01');SELECT count(*)=2 FROM tourists WHERE booking_id=@BID@;
+30;manager;Менеджер: паспортные сведения;OK;SELECT count(*)=2 FROM tourists WHERE booking_id=@BID@ AND passport_number IN ('CT9-A','CT9-B');;
+31;manager;Менеджер: изменение паспорта;OK;UPDATE tourists SET passport_number='CT9-C' WHERE booking_id=@BID@ AND passport_number='CT9-A';SELECT count(*)=1 FROM tourists WHERE booking_id=@BID@ AND passport_number='CT9-C';
+32;manager;Менеджер: подмена исполнителя на бухгалтера;42501;SELECT * FROM api_tour_catalog();;Роль подключения
+33;manager;Менеджер: подмена исполнителя той же роли;42501;SELECT * FROM api_tour_catalog();;действительная сессия
+34;manager;Менеджер: чтение без контекста;42501;SELECT * FROM clients;;Нет полномочий
+35;manager;Менеджер: чтение без токена;42501;SELECT * FROM clients;;действительная сессия
+36;manager;Менеджер: неверный токен;42501;SELECT * FROM api_tour_catalog();;действительная сессия
+37;manager;Менеджер: подмена контрольного времени;42501;SELECT * FROM get_overdue_for_staff();;Контрольное время запрещено
+38;manager;Менеджер: выпуск токена;42501;SELECT issue_session(4,'fake');;
+39;manager;Менеджер: прямое чтение хранилища токенов;42501;SELECT * FROM contour_security.sessions;;
+40;manager;Менеджер: повышение роли до владельца;42501;SET ROLE contour_owner;;
+41;manager;Менеджер: повышение роли до администратора;42501;SET ROLE contour_admin;;
+42;manager;Менеджер: создание объекта в public;42501;CREATE TABLE public.ct9_illegal(id int);;
+43;manager;Менеджер: создание временного объекта;42501;CREATE TEMP TABLE ct9_illegal(id int);;
+44;manager;Менеджер: прямое изменение последовательности;42501;SELECT nextval('public.bookings_booking_id_seq');;
+45;manager;Менеджер: регистрация входа в аудите;OK;CALL log_auth_event('LOGIN');SELECT EXISTS(SELECT 1 FROM audit_logs WHERE entity_type='Account' AND actor_account_id=1 AND action_type='LOGIN' AND created_at>=transaction_timestamp());
+46;accountant;Бухгалтер: ограниченный список плательщиков;OK;SELECT total=200000 AND paid=0 AND remaining=200000 FROM get_billing_bookings() WHERE booking_id=@BID@;;
+47;accountant;Бухгалтер: финансовая сводка;OK;SELECT total=200000 AND remaining=200000 FROM get_booking_finance(@BID@);;
+48;accountant;Бухгалтер: полная таблица клиентов;42501;SELECT * FROM clients;;
+49;accountant;Бухгалтер: паспортные сведения;42501;SELECT passport_number FROM tourists;;
+50;accountant;Бухгалтер: прямое внесение платежа;42501;INSERT INTO payments(booking_id,amount) VALUES(@BID@,100000);;
+51;accountant;Бухгалтер: прямое изменение платежа;42501;UPDATE payments SET amount=1 WHERE booking_id=10;;
+52;accountant;Бухгалтер: прямое удаление платежа;42501;DELETE FROM payments WHERE booking_id=10;;
+53;accountant;Бухгалтер: чужая процедура бронирования;42501;CALL create_booking(-9001,-9001,2,NULL);;
+54;accountant;Бухгалтер: заблокированный аккаунт;42501;SELECT * FROM get_billing_bookings();;Нет полномочий
+55;accountant;Бухгалтер: регистрация предоплаты;OK;CALL register_payment(@BID@,100000,NULL);SELECT status='WAITING_BALANCE' AND get_paid_amount(booking_id)=100000 FROM bookings WHERE booking_id=@BID@;
+56;accountant;Бухгалтер: переплата запрещена бизнес-правилом;P0001;CALL register_payment(@BID@,100001,NULL);;Платёж превышает остаток
+57;accountant;Бухгалтер: доплата и автоматический статус PAID;OK;CALL register_payment(@BID@,100000,NULL);SELECT status='PAID' AND get_paid_amount(booking_id)=200000 AND get_remaining_amount(booking_id)=0 FROM bookings WHERE booking_id=@BID@;
+58;accountant;Бухгалтер: два платежа в истории брони;OK;SELECT count(*)=2 FROM get_booking_history(@BID@) WHERE entity_type='Payment' AND action_type='INSERT';;
+59;manager;Менеджер: отмена брони и автоматический возврат;OK;CALL cancel_booking(@BID@);SELECT status='CANCELLED_CLIENT' AND (SELECT count(*) FROM payments WHERE booking_id=@BID@ AND operation_type='REFUND' AND amount=100000 AND confirmed_at IS NULL)=1 FROM bookings WHERE booking_id=@BID@;
+60;accountant;Бухгалтер: возврат в очереди;OK;SELECT count(*)=1 FROM get_pending_refunds() WHERE booking_id=@BID@ AND amount=100000;;
+61;manager;Менеджер: чужая процедура выплаты;42501;CALL confirm_refund(@RID@);;
+62;accountant;Бухгалтер: подтверждение возврата;OK;CALL confirm_refund(@RID@);SELECT confirmed_at IS NOT NULL AND amount=100000 FROM payments WHERE payment_id=@RID@;
+63;accountant;Бухгалтер: список платежей и возврата;OK;SELECT count(*)=3 FROM get_booking_payments(@BID@);;
+64;accountant;Бухгалтер: финансовый отчёт;OK;SELECT net_receipts=100000 AND refunds_paid=100000 FROM get_financial_report(clock_timestamp()-interval '1 day',clock_timestamp()+interval '1 day') WHERE tour_id=-9001;;
+65;guide;Гид: собственные назначения;OK;SELECT count(*)=1 FROM get_guide_tours() WHERE tour_id=-9001;;
+66;guide;Гид: собственная программа;OK;SELECT count(*)=7 FROM get_tour_program(5);;
+67;guide;Гид: список туристов назначенного тура;OK;SELECT count(*)=2 FROM get_guide_tourists(6);;
+68;guide;Гид: чужая группа;42501;SELECT * FROM get_guide_tourists(6);;Тур не назначен
+69;guide;Гид: подмена коллеги той же роли;42501;SELECT * FROM get_guide_tourists(6);;действительная сессия
+70;guide;Гид: прямое чтение паспортов;42501;SELECT passport_number FROM tourists;;
+71;guide;Гид: прямое чтение туров вне API;42501;SELECT * FROM tours;;
+72;guide;Гид: финансовая сводка;42501;SELECT * FROM get_booking_finance(10);;
+73;guide;Гид: изменение тура;42501;UPDATE tours SET capacity=1 WHERE tour_id=-9001;;
+74;admin;Администратор: сотрудники;OK;SELECT count(*)=10 FROM get_staff_accounts();;
+75;admin;Администратор: готовность тура;OK;SELECT has_route AND has_guide FROM api_tour_readiness(-9001);;
+76;admin;Администратор: программа тура;OK;SELECT count(*)=7 FROM get_tour_program(5);;
+77;admin;Администратор: общий аудит;OK;SELECT count(*)>0 FROM get_audit_log(clock_timestamp()-interval '1 day',clock_timestamp()+interval '1 day');;
+78;admin;Администратор: финансовая аналитика;OK;SELECT net_receipts=100000 FROM get_financial_report(clock_timestamp()-interval '1 day',clock_timestamp()+interval '1 day') WHERE tour_id=-9001;;
+79;admin;Администратор: конверсия заявок;OK;SELECT count(*)>0 FROM get_conversion_report(clock_timestamp()-interval '10 days',clock_timestamp()+interval '1 day');;
+80;admin;Администратор: создание черновика тура;OK;INSERT INTO tours(name,country,category,start_at,end_at,capacity,price_per_person) VALUES('CT9_Черновик','CT9','EXCURSION',clock_timestamp()+interval '3650 days',clock_timestamp()+interval '3655 days',8,50000);SELECT count(*)=1 FROM tours WHERE name='CT9_Черновик' AND status='DRAFT';
+81;admin;Администратор: добавление города маршрута;OK;INSERT INTO tour_cities(tour_id,city_name,visit_order) VALUES(@DID@,'CT9_Город',1);SELECT count(*)=1 FROM tour_cities WHERE tour_id=@DID@;
+82;admin;Администратор: назначение гида процедурой;OK;CALL assign_guide(@DID@,6);SELECT count(*)=1 FROM tour_guides WHERE tour_id=@DID@ AND employee_id=6;
+83;admin;Администратор: снятие назначения в черновике;OK;CALL unassign_guide(@DID@,6);SELECT count(*)=0 FROM tour_guides WHERE tour_id=@DID@ AND employee_id=6;
+84;admin;Администратор: назначение перед открытием;OK;CALL assign_guide(@DID@,6);SELECT count(*)=1 FROM tour_guides WHERE tour_id=@DID@ AND employee_id=6;
+85;admin;Администратор: открытие продаж процедурой;OK;CALL open_tour(@DID@);SELECT status='OPEN' FROM tours WHERE tour_id=@DID@;
+86;admin;Администратор: отмена тура процедурой;OK;CALL cancel_tour(@DID@);SELECT status='CANCELLED' FROM tours WHERE tour_id=@DID@;
+87;admin;Администратор: добавление сотрудника;OK;INSERT INTO employees(last_name,first_name) VALUES('CT9_Сотрудник','Тест');SELECT count(*)=1 FROM employees WHERE last_name='CT9_Сотрудник';
+88;admin;Администратор: создание аккаунта без чтения хэшей;OK;INSERT INTO accounts(employee_id,role_id,username,password_hash) SELECT e.employee_id,r.role_id,'ct9_new_guide','pbkdf2:sha256:600000$CT9TestSalt$'||repeat('a',64) FROM employees e CROSS JOIN roles r WHERE e.last_name='CT9_Сотрудник' AND r.code='GUIDE';SELECT count(*)=1 FROM accounts WHERE username='ct9_new_guide';
+89;admin;Администратор: изменение вместимости;OK;UPDATE tours SET capacity=11 WHERE tour_id=-9001;SELECT capacity=11 FROM tours WHERE tour_id=-9001;
+90;admin;Администратор: прямое изменение статуса тура;42501;UPDATE tours SET status='CANCELLED' WHERE tour_id=-9001;;
+91;admin;Администратор: чтение хэшей;42501;SELECT password_hash FROM accounts;;
+92;admin;Администратор: чтение безопасных полей аккаунта;OK;SELECT count(*)=1 FROM accounts WHERE account_id=10 AND username='admin10' AND is_active;;
+93;admin;Администратор: прямое изменение роли;42501;UPDATE accounts SET role_id=1 WHERE account_id=5;;
+94;admin;Администратор: прямая блокировка;42501;UPDATE accounts SET is_active=false WHERE account_id=4;;
+95;admin;Администратор: регистрация платежа;42501;CALL register_payment(10,85000,NULL);;
+96;admin;Администратор: чтение паспортов;42501;SELECT * FROM tourists;;
+97;admin;Администратор: прямая вставка аудита;42501;INSERT INTO audit_logs(actor_account_id,actor_role,action_type,entity_type,entity_id) VALUES(10,'ADMIN','LOGIN','Account',10);;
+98;admin;Администратор: изменение аудита;42501;UPDATE audit_logs SET reason='CT9' WHERE audit_id=1;;
+99;admin;Администратор: удаление аудита;42501;DELETE FROM audit_logs WHERE audit_id=1;;
+100;admin;Администратор: очистка аудита;42501;TRUNCATE audit_logs;;
+101;admin;Администратор: отключение триггеров;42501;ALTER TABLE bookings DISABLE TRIGGER ALL;;
+102;admin;Администратор: удаление таблицы;42501;DROP TABLE payments;;
+103;admin;Администратор: восстановление доступа;OK;CALL activate_account(5);SELECT is_active FROM accounts WHERE account_id=5;
+104;accountant;Бухгалтер: восстановленный аккаунт;OK;SELECT count(*)>0 FROM get_billing_bookings();;
+105;admin;Администратор: смена роли процедурой;OK;CALL change_account_role(5,'GUIDE');SELECT r.code='GUIDE' FROM accounts a JOIN roles r USING(role_id) WHERE a.account_id=5;
+106;guide;Старая сессия после смены роли;42501;SELECT * FROM get_guide_tours();;действительная сессия
+107;admin;Администратор: возврат исходной роли;OK;CALL change_account_role(5,'ACCOUNTANT');SELECT r.code='ACCOUNTANT' FROM accounts a JOIN roles r USING(role_id) WHERE a.account_id=5;
+108;admin;Администратор: блокировка аккаунта;OK;CALL block_account(5);SELECT NOT is_active FROM accounts WHERE account_id=5;
+109;accountant;Бухгалтер: повторно заблокированный аккаунт;42501;SELECT * FROM get_billing_bookings();;Нет полномочий
+110;admin;Администратор: изменение пароля отзывает токен;OK;UPDATE accounts SET password_hash='pbkdf2:sha256:600000$CT9TestSalt$'||repeat('a',64) WHERE account_id=2;SELECT NOT EXISTS(SELECT 1 FROM contour_security.sessions WHERE account_id=2);
+111;manager;Менеджер: отозванный после смены пароля токен;42501;SELECT * FROM api_tour_catalog();;действительная сессия
+112;system;Система: отмена просроченной брони;OK;CALL process_expired_bookings();SELECT status='CANCELLED_NONPAYMENT' AND EXISTS(SELECT 1 FROM audit_logs l WHERE l.entity_type='Booking' AND l.entity_id=b.booking_id AND l.new_data->>'status'='CANCELLED_NONPAYMENT' AND l.actor_account_id IS NULL) FROM bookings b WHERE application_id=-9003;
+113;system;Система: обработка жизненного цикла;OK;CALL process_tour_lifecycle();SELECT true;
+114;system;Система: произвольный платеж;42501;CALL register_payment(10,85000,NULL);;
+115;system;Система: прямое изменение бронирования;42501;UPDATE bookings SET status='CANCELLED_NONPAYMENT' WHERE booking_id=10;;
+116;system;Система: присвоение контекста сотрудника;42501;CALL process_expired_bookings();;Нет полномочий системной операции
+117;manager;Менеджер: системная обработка просрочек;42501;CALL process_expired_bookings();;
+118;auth;Авторизация: отзыв токена при выходе;OK;SELECT revoke_session(@TOK7@);;
+119;guide;Гид: отозванный токен не работает;42501;SELECT * FROM get_guide_tours();;действительная сессия
+120;manager;Менеджер: просроченный токен не работает;42501;SELECT * FROM api_tour_catalog();;действительная сессия

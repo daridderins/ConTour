@@ -1,0 +1,55 @@
+PASS  Python syntax: sessions.py
+PASS  Python syntax: __init__.py
+PASS  Python syntax: wsgi.py
+PASS  Python syntax: smoke.py
+PASS  Python syntax: worker.py
+PASS  Python syntax: db.py
+PASS  Python syntax: catalog.py
+PASS  MANAGER INSERT clients exact column allowlist
+PASS  MANAGER UPDATE clients exact column allowlist
+PASS  MANAGER INSERT applications exact column allowlist
+PASS  MANAGER UPDATE applications exact column allowlist
+PASS  ADMIN INSERT tours exact column allowlist
+PASS  ADMIN UPDATE tours exact column allowlist
+PASS  DELETE grant tours
+PASS  ADMIN INSERT tour_cities exact column allowlist
+PASS  ADMIN UPDATE tour_cities exact column allowlist
+PASS  DELETE grant tour_cities
+PASS  ADMIN INSERT hotels exact column allowlist
+PASS  ADMIN UPDATE hotels exact column allowlist
+PASS  DELETE grant hotels
+PASS  ADMIN INSERT transfers exact column allowlist
+PASS  ADMIN UPDATE transfers exact column allowlist
+PASS  DELETE grant transfers
+PASS  ADMIN INSERT excursions exact column allowlist
+PASS  ADMIN UPDATE excursions exact column allowlist
+PASS  DELETE grant excursions
+PASS  MANAGER INSERT tourists exact column allowlist
+PASS  MANAGER UPDATE tourists exact column allowlist
+PASS  DELETE grant tourists
+PASS  ADMIN INSERT employees exact column allowlist
+PASS  ADMIN UPDATE employees exact column allowlist
+PASS  ADMIN INSERT accounts exact column allowlist
+PASS  ADMIN UPDATE accounts exact column allowlist
+PASS  manager: all 17 granted routines used directly or by lifecycle
+PASS  accountant: all 13 granted routines used directly or by lifecycle
+PASS  guide: all 5 granted routines used directly or by lifecycle
+PASS  admin: all 20 granted routines used directly or by lifecycle
+PASS  system: all 4 granted routines used directly or by lifecycle
+PASS  auth: all 3 granted routines used directly or by lifecycle
+PASS  Invalid payment 0 rejected by form
+PASS  Invalid payment -1 rejected by form
+PASS  Invalid payment NaN rejected by form
+PASS  Invalid payment Infinity rejected by form
+PASS  Invalid payment 10.001 rejected by form
+PASS  Invalid payment 10000000000 rejected by form
+PASS  Decimal exact kopecks
+PASS  Moscow datetime conversion
+PASS  Enum allowlist
+PASS  Required fields
+PASS  Browser SID differs from DB token
+PASS  Server-side session round trip
+PASS  Session deletion
+PASS  Demo password matches seeded PBKDF2 hash
+
+53/53 offline checks passed; no database or HTTP execution.

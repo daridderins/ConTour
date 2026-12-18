@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<div class="login-shell"><section class="login-brand-panel"><div class="login-logo"><span class="brand-mark large">C<span>✧</span></span> ConTour</div><div class="login-copy"><div class="eyebrow">УПРАВЛЕНИЕ ТУРИСТИЧЕСКИМ АГЕНТСТВОМ</div><h1>Путешествия<br>начинаются<br>с порядка.</h1><p>Клиенты, поездки, бронирования и финансы — в едином рабочем пространстве.</p><div class="login-features"><span>01 / Туристические маршруты</span><span>02 / Бронирования и платежи</span><span>03 / Защищённая работа с данными</span></div></div><div class="login-decoration" aria-hidden="true">✳</div><div class="login-bottom">ConTour · локальная система</div></section>
+<section class="login-card"><div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</div><h2>Вход в систему</h2><p>Введите данные учётной записи сотрудника. Рабочее пространство откроется в соответствии с вашей ролью.</p>
+{% if error %}<div class="flash error" role="alert">{{ error }}</div>{% endif %}
+<form method="post"><input type="hidden" name="_csrf" value="{{ csrf() }}"><label class="field"><span>Логин</span><input name="username" type="text" autocomplete="username" required maxlength="100" placeholder="Введите логин"></label><label class="field"><span>Пароль</span><input name="password" type="password" autocomplete="current-password" required maxlength="256" placeholder="Введите пароль"></label><button class="button primary login-button" type="submit">Войти в ConTour →</button></form><p class="login-hint">Учётные данные выдаются администратором. Пароли проверяются по хэшу; рабочие операции журналируются.</p></section></div>
+{% endblock %}

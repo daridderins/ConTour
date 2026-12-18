@@ -1,0 +1,200 @@
+Project ConTour {
+  database_type: 'PostgreSQL'
+  Note: 'Логическая модель ПР №5, редакция 2. История и исполнители операций определяются из единого аудита. Типы условные.'
+}
+Enum tour_category {
+  BEACH
+  MOUNTAIN
+  EXCURSION
+  COMBINED
+}
+Enum tour_status {
+  DRAFT
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+Enum booking_status {
+  WAITING_PREPAYMENT
+  WAITING_FULL_PAYMENT
+  WAITING_BALANCE
+  PAID
+  COMPLETED
+  CANCELLED_CLIENT
+  CANCELLED_NONPAYMENT
+  CANCELLED_AGENCY
+}
+Enum payment_mode {
+  STANDARD
+  FULL
+}
+Enum payment_type {
+  PREPAYMENT
+  FULL_PAYMENT
+  BALANCE_PAYMENT
+  REFUND
+}
+Table Client {
+  client_id integer [pk]
+  last_name varchar [not null]
+  first_name varchar [not null]
+  middle_name varchar
+  phone varchar [not null]
+  email varchar
+  created_at timestamp [not null]
+}
+Table Application {
+  application_id integer [pk]
+  client_id integer [not null]
+  manager_id integer [not null]
+  preferred_country varchar
+  preferred_category tour_category
+  desired_start_date date [not null]
+  desired_end_date date [not null]
+  tourists_count integer [not null]
+  max_budget decimal [not null]
+  closed_at timestamp [note: 'Закрытие без брони; статус заявки вычисляется по наличию брони и closed_at.']
+  created_at timestamp [not null]
+}
+Table Tourist {
+  tourist_id integer [pk]
+  booking_id integer [not null]
+  last_name varchar [not null]
+  first_name varchar [not null]
+  middle_name varchar
+  birth_date date [not null]
+  passport_country varchar [not null]
+  passport_series varchar
+  passport_number varchar [not null]
+  passport_issue_date date [not null]
+  passport_expiry_date date
+  Note: 'Уникальность паспорта в брони с учетом отсутствующей серии проверяется при реализации.'
+}
+Table Tour {
+  tour_id integer [pk]
+  name varchar [not null]
+  country varchar [not null]
+  category tour_category [not null]
+  start_at timestamp [not null]
+  end_at timestamp [not null]
+  capacity integer [not null]
+  price_per_person decimal [not null]
+  description text
+  status tour_status [not null]
+}
+Table TourCity {
+  tour_city_id integer [pk]
+  tour_id integer [not null]
+  city_name varchar [not null]
+  visit_order integer [not null]
+  indexes {
+    (tour_id, visit_order) [unique]
+  }
+}
+Table Hotel {
+  hotel_id integer [pk]
+  tour_city_id integer [not null]
+  name varchar [not null]
+  address varchar [not null]
+  check_in_date date [not null]
+  check_out_date date [not null]
+  description text
+}
+Table Transfer {
+  transfer_id integer [pk]
+  tour_id integer [not null]
+  transport_type varchar [not null]
+  departure_point varchar [not null]
+  arrival_point varchar [not null]
+  departure_at timestamp [not null]
+  arrival_at timestamp [not null]
+  description text
+}
+Table Excursion {
+  excursion_id integer [pk]
+  tour_city_id integer [not null]
+  name varchar [not null]
+  start_at timestamp [not null]
+  end_at timestamp [not null]
+  meeting_point varchar
+  description text
+}
+Table TourGuide {
+  tour_id integer [not null]
+  employee_id integer [not null]
+  assigned_at timestamp [not null]
+  indexes {
+    (tour_id, employee_id) [pk]
+  }
+}
+Table Booking {
+  booking_id integer [pk]
+  application_id integer [not null, unique]
+  tour_id integer [not null]
+  tourists_count integer [not null]
+  agreed_unit_price decimal [not null]
+  payment_mode payment_mode [not null]
+  first_payment_deadline timestamp [not null]
+  final_payment_deadline timestamp [not null]
+  status booking_status [not null]
+  created_at timestamp [not null]
+}
+Table Payment {
+  payment_id integer [pk]
+  booking_id integer [not null]
+  operation_type payment_type [not null]
+  amount decimal [not null]
+  created_at timestamp [not null]
+  confirmed_at timestamp [note: 'NULL только для рассчитанного, но не выплаченного возврата. Исполнитель определяется из аудита.']
+}
+Table Employee {
+  employee_id integer [pk]
+  last_name varchar [not null]
+  first_name varchar [not null]
+  middle_name varchar
+  phone varchar
+  email varchar
+}
+Table Role {
+  role_id integer [pk]
+  code varchar [not null, unique]
+  name varchar [not null, unique]
+}
+Table Account {
+  account_id integer [pk]
+  employee_id integer [not null, unique]
+  role_id integer [not null]
+  username varchar [not null, unique]
+  password_hash varchar [not null]
+  is_active boolean [not null]
+  created_at timestamp [not null]
+}
+Table AuditLog {
+  audit_id integer [pk]
+  actor_account_id integer
+  actor_role varchar
+  action_type varchar [not null]
+  entity_type varchar [not null]
+  entity_id integer [not null, note: 'Для входа и выхода объектом является Account.']
+  old_data jsonb
+  new_data jsonb
+  reason text [note: 'Причина действия, если применимо.']
+  created_at timestamp [not null]
+  Note: 'entity_type + entity_id: универсальная ссылка, не FK. Для Payment и Tourist сохраняется booking_id в снимках, для Booking используется entity_id. Секреты и паспортные данные исключаются. Журнал неизменяем.'
+}
+Ref: Application.client_id > Client.client_id
+Ref: Application.manager_id > Employee.employee_id
+Ref: Application.application_id - Booking.application_id
+Ref: Booking.tour_id > Tour.tour_id
+Ref: Tourist.booking_id > Booking.booking_id
+Ref: TourCity.tour_id > Tour.tour_id
+Ref: Hotel.tour_city_id > TourCity.tour_city_id
+Ref: Transfer.tour_id > Tour.tour_id
+Ref: Excursion.tour_city_id > TourCity.tour_city_id
+Ref: TourGuide.tour_id > Tour.tour_id
+Ref: TourGuide.employee_id > Employee.employee_id
+Ref: Payment.booking_id > Booking.booking_id
+Ref: Employee.employee_id - Account.employee_id
+Ref: Account.role_id > Role.role_id
+Ref: AuditLog.actor_account_id > Account.account_id

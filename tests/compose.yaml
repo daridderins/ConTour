@@ -1,0 +1,10 @@
+name: contour-sql-check
+services:
+  suite:
+    image: postgres:17
+    user: postgres
+    entrypoint: ["/bin/sh", "/project/tests/run-sql.sh"]
+    network_mode: none
+    volumes:
+      - ../sql:/project/sql:ro
+      - ./run-sql.sh:/project/tests/run-sql.sh:ro
